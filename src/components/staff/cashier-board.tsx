@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { KwhError, messageFor } from "@/lib/kwh/errors";
 import { formatRupiah } from "@/lib/kwh/format";
 import { staffRpc } from "@/lib/kwh/staff";
+import { applyVoucher, removeVoucher } from "@/lib/kwh/vouchers";
 import { PRODUCTION_LABELS, type PaymentStatus, type ProductionStatus } from "@/lib/kwh/types";
 import { StaffShell } from "./staff-shell";
 import { useStaffSession } from "./use-staff-session";
@@ -25,6 +26,9 @@ interface CashierOrder {
   customer_name: string;
   customer_class: string;
   total_amount: number;
+  discount_amount: number;
+  amount_due: number;
+  voucher_code: string | null;
   payment_status: PaymentStatus;
   production_status: ProductionStatus;
   paid_at: string | null;
@@ -47,6 +51,10 @@ export function CashierBoard() {
   const [busyIds, setBusyIds] = useState<Record<string, boolean>>({});
   const locks = useRef<Set<string>>(new Set());
   const queryRef = useRef({ filter: "all" as Filter, search: "" });
+
+  // Voucher code being typed per order (kept here so the 3s refresh never wipes it).
+  const [codes, setCodes] = useState<Record<string, string>>({});
+  const [voucherErr, setVoucherErr] = useState<Record<string, string | null>>({});
 
   const [cancelFor, setCancelFor] = useState<CashierOrder | null>(null);
   const [reason, setReason] = useState("");
@@ -102,6 +110,50 @@ export function CashierBoard() {
       setBusyIds((b) => {
         const c = { ...b };
         delete c[o.id];
+        return c;
+      });
+      await load();
+    }
+  }
+
+  async function pakaiVoucher(o: CashierOrder) {
+    const code = (codes[o.id] ?? "").trim();
+    const key = `v:${o.id}`;
+    if (!code || locks.current.has(key)) return;
+    locks.current.add(key);
+    setBusyIds((b) => ({ ...b, [key]: true }));
+    setVoucherErr((m) => ({ ...m, [o.id]: null }));
+    try {
+      await applyVoucher(o.id, code);
+      setCodes((m) => ({ ...m, [o.id]: "" }));
+    } catch (e) {
+      setVoucherErr((m) => ({ ...m, [o.id]: messageFor(e) }));
+    } finally {
+      locks.current.delete(key);
+      setBusyIds((b) => {
+        const c = { ...b };
+        delete c[key];
+        return c;
+      });
+      await load();
+    }
+  }
+
+  async function lepasVoucher(o: CashierOrder) {
+    const key = `v:${o.id}`;
+    if (locks.current.has(key)) return;
+    locks.current.add(key);
+    setBusyIds((b) => ({ ...b, [key]: true }));
+    setVoucherErr((m) => ({ ...m, [o.id]: null }));
+    try {
+      await removeVoucher(o.id);
+    } catch (e) {
+      setVoucherErr((m) => ({ ...m, [o.id]: messageFor(e) }));
+    } finally {
+      locks.current.delete(key);
+      setBusyIds((b) => {
+        const c = { ...b };
+        delete c[key];
         return c;
       });
       await load();
@@ -219,10 +271,68 @@ export function CashierBoard() {
                     </li>
                   ))}
                 </ul>
+                {(o.discount_amount ?? 0) > 0 && (
+                  <div className="mb-2 space-y-1 text-sm" data-testid={`discount-${o.queue_number}`}>
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">Subtotal</span>
+                      <span className="tabular-nums">{formatRupiah(o.total_amount)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 font-semibold text-emerald-700">
+                      <span>Voucher {o.voucher_code}</span>
+                      <span className="tabular-nums">−{formatRupiah(o.discount_amount)}</span>
+                    </div>
+                  </div>
+                )}
                 <div className="mb-3 flex items-baseline justify-between">
-                  <span className="font-medium">Total</span>
-                  <span className="text-3xl font-extrabold tabular-nums">{formatRupiah(o.total_amount)}</span>
+                  <span className="font-medium">{(o.discount_amount ?? 0) > 0 ? "Total bayar" : "Total"}</span>
+                  <span className="text-3xl font-extrabold tabular-nums" data-testid={`due-${o.queue_number}`}>
+                    {formatRupiah(o.amount_due ?? o.total_amount)}
+                  </span>
                 </div>
+                {!paid && (
+                  <div className="mb-3">
+                    {o.voucher_code ? (
+                      <button
+                        type="button"
+                        onClick={() => void lepasVoucher(o)}
+                        disabled={!!busyIds[`v:${o.id}`]}
+                        className="min-h-12 w-full rounded-xl border px-4 font-semibold disabled:opacity-50"
+                      >
+                        Lepas voucher
+                      </button>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          value={codes[o.id] ?? ""}
+                          onChange={(e) => setCodes((m) => ({ ...m, [o.id]: e.target.value.toUpperCase().slice(0, 24) }))}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") void pakaiVoucher(o);
+                          }}
+                          placeholder="Kode voucher"
+                          aria-label={`Kode voucher pesanan ${o.queue_number}`}
+                          autoCapitalize="characters"
+                          autoComplete="off"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          className="min-h-12 min-w-0 flex-1 rounded-xl border bg-background px-3 font-mono text-base tracking-wide"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => void pakaiVoucher(o)}
+                          disabled={!!busyIds[`v:${o.id}`] || !(codes[o.id] ?? "").trim()}
+                          className="min-h-12 rounded-xl bg-secondary px-5 font-bold disabled:opacity-50"
+                        >
+                          Pakai
+                        </button>
+                      </div>
+                    )}
+                    {voucherErr[o.id] && (
+                      <p role="alert" className="mt-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                        {voucherErr[o.id]}
+                      </p>
+                    )}
+                  </div>
+                )}
                 {paid ? (
                   <p className="text-sm text-muted-foreground">{o.paid_at ? `Dibayar ${clock(o.paid_at)}` : "Sudah dibayar"}</p>
                 ) : (

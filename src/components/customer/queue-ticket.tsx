@@ -31,6 +31,9 @@ export function QueueTicket({ ticket, eventName, onNewOrder }: QueueTicketProps)
   const [payment, setPayment] = useState<PaymentStatus>(ticket.payment_status);
   const [production, setProduction] = useState<ProductionStatus>(ticket.production_status);
   const prev = useRef<ProductionStatus>(ticket.production_status);
+  // Discount can be added later by the cashier; the live poll brings it in.
+  const [discount, setDiscount] = useState(0);
+  const [due, setDue] = useState<number | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -43,6 +46,8 @@ export function QueueTicket({ ticket, eventName, onNewOrder }: QueueTicketProps)
         if (stopped || !st) return;
         setPayment(st.payment_status);
         setProduction(st.production_status);
+        if (typeof st.discount_amount === "number") setDiscount(st.discount_amount);
+        if (typeof st.amount_due === "number") setDue(st.amount_due);
         if (st.production_status === "ready" && prev.current !== "ready") {
           playReady();
           vibrate([300, 150, 300, 150, 600]);
@@ -111,11 +116,11 @@ export function QueueTicket({ ticket, eventName, onNewOrder }: QueueTicketProps)
         <dl className="grid w-full grid-cols-2 gap-4 text-left">
           <div className="rounded-2xl bg-muted px-4 py-3">
             <dt className="text-xs text-muted-foreground">Nama</dt>
-            <dd className="break-words text-lg font-semibold">{ticket.customer_name}</dd>
+            <dd className="wrap-break-words text-lg font-semibold">{ticket.customer_name}</dd>
           </div>
           <div className="rounded-2xl bg-muted px-4 py-3">
             <dt className="text-xs text-muted-foreground">Kelas</dt>
-            <dd className="break-words text-lg font-semibold">{ticket.customer_class}</dd>
+            <dd className="wrap-break-words text-lg font-semibold">{ticket.customer_class}</dd>
           </div>
         </dl>
 
@@ -131,10 +136,22 @@ export function QueueTicket({ ticket, eventName, onNewOrder }: QueueTicketProps)
               </li>
             ))}
           </ul>
+          {discount > 0 && (
+            <div className="mt-3 space-y-1 border-t pt-3 text-base">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="tabular-nums">{formatRupiah(ticket.total_amount)}</span>
+              </div>
+              <div className="flex justify-between font-semibold text-emerald-700" data-testid="ticket-discount">
+                <span>Voucher</span>
+                <span className="tabular-nums">−{formatRupiah(discount)}</span>
+              </div>
+            </div>
+          )}
           <div className="mt-3 flex items-baseline justify-between border-t pt-3">
-            <span className="text-base font-medium">Total</span>
+            <span className="text-base font-medium">{discount > 0 ? "Total bayar" : "Total"}</span>
             <span className="text-3xl font-extrabold tabular-nums" data-testid="ticket-total">
-              {formatRupiah(ticket.total_amount)}
+              {formatRupiah(due ?? ticket.total_amount)}
             </span>
           </div>
         </div>

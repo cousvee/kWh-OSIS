@@ -89,7 +89,8 @@ export function OverviewTab({ report, reportState, activeEvent, reload, goTo }: 
 
       <section aria-label="Angka utama" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Pesanan aktif" value={String(t.active_orders)} />
-        <Stat label="Pendapatan (semua pesanan aktif)" value={formatRupiah(t.active_revenue)} testId="kpi-revenue" />
+        <Stat label="Pendapatan bersih (setelah voucher)" value={formatRupiah(t.active_revenue)} testId="kpi-revenue" />
+        {t.discount_total > 0 && <Stat label={`Diskon voucher (${t.voucher_orders} pesanan)`} value={formatRupiah(t.discount_total)} testId="kpi-discount" />}
         <Stat label="Sudah dibayar" value={formatRupiah(t.paid_total)} tone="good" testId="kpi-paid" />
         <Stat label="Belum dibayar" value={formatRupiah(t.debt_total)} tone={t.debt_total > 0 ? "warn" : undefined} testId="kpi-debt" />
         <Stat label="Dibatalkan" value={`${t.cancelled_orders} · ${formatRupiah(t.cancelled_value)}`} />

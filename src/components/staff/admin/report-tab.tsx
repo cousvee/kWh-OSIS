@@ -139,7 +139,9 @@ export function ReportTab({ report, eventId, readOnly, reload }: { report: FullR
             ["Jumlah pesanan", t.active_orders],
             ["Pesanan dibatalkan", t.cancelled_orders],
             ["Item terjual", t.items_sold],
-            ["Penjualan kotor", formatRupiah(t.active_revenue)],
+            ["Penjualan kotor", formatRupiah(t.gross_revenue)],
+            ["Diskon voucher", formatRupiah(t.discount_total)],
+            ["Penjualan bersih", formatRupiah(t.active_revenue)],
             ["Rata-rata nilai pesanan", formatRupiah(report.profit.avg_order)],
           ]} />
         </Section>
@@ -164,12 +166,12 @@ export function ReportTab({ report, eventId, readOnly, reload }: { report: FullR
 
         <Section title="D. Penjualan per Kategori">
           <Table head={["Kategori", "Item", "Pendapatan", "Kontribusi"]}
-            rows={report.by_category.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, c.items, formatRupiah(c.revenue), `${pct(c.revenue, t.active_revenue)}%`])} />
+            rows={report.by_category.map((c) => [CATEGORY_LABELS[c.category] ?? c.category, c.items, formatRupiah(c.revenue), `${pct(c.revenue, t.gross_revenue)}%`])} />
         </Section>
 
         <Section title="E. Penjualan per Produk">
           <Table head={["Produk", "Item", "Pendapatan", "Kontribusi"]}
-            rows={[...report.products].sort((a, b) => b.revenue - a.revenue).map((p, i) => [`${i + 1}. ${p.product_name}`, p.quantity, formatRupiah(p.revenue), `${pct(p.revenue, t.active_revenue)}%`])} />
+            rows={[...report.products].sort((a, b) => b.revenue - a.revenue).map((p, i) => [`${i + 1}. ${p.product_name}`, p.quantity, formatRupiah(p.revenue), `${pct(p.revenue, t.gross_revenue)}%`])} />
         </Section>
 
         <Section title="F. Penjualan per Jam (WIB)">
@@ -198,6 +200,14 @@ export function ReportTab({ report, eventId, readOnly, reload }: { report: FullR
               ["Selisih", formatRupiah(report.cash.difference)],
               ...(report.cash.note ? ([["Catatan", report.cash.note]] as [string, string][]) : []),
             ]} />
+          </Section>
+        )}
+
+        {report.vouchers.by_batch.length > 0 && (
+          <Section title="K. Voucher">
+            <Table head={["Batch", "Pesanan", "Diskon"]}
+              rows={report.vouchers.by_batch.map((b) => [b.label, b.orders, formatRupiah(b.discount)])}
+              foot={["TOTAL", report.vouchers.orders, formatRupiah(report.vouchers.discount_total)]} />
           </Section>
         )}
 

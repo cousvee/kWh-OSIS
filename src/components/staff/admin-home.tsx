@@ -17,13 +17,15 @@ import { MenuTab } from "./admin/menu-tab";
 import { OrdersTab } from "./admin/orders-tab";
 import { OverviewTab } from "./admin/overview-tab";
 import { ReportTab } from "./admin/report-tab";
+import { VouchersTab } from "./admin/vouchers-tab";
 
-type Tab = "ringkasan" | "pesanan" | "modal" | "menu" | "acara" | "laporan";
+type Tab = "ringkasan" | "pesanan" | "modal" | "menu" | "voucher" | "acara" | "laporan";
 const TABS: { id: Tab; label: string }[] = [
   { id: "ringkasan", label: "Ringkasan" },
   { id: "pesanan", label: "Pesanan" },
   { id: "modal", label: "Modal" },
   { id: "menu", label: "Menu" },
+  { id: "voucher", label: "Voucher" },
   { id: "acara", label: "Acara" },
   { id: "laporan", label: "Laporan" },
 ];
@@ -162,6 +164,7 @@ export function AdminHome() {
         {tab === "pesanan" && (reportState === "none" ? <p className="py-10 text-center text-muted-foreground">Belum ada acara.</p> : <OrdersTab eventId={effectiveEventId} onChanged={reloadAll} />)}
         {tab === "modal" && (reportState === "none" ? <p className="py-10 text-center text-muted-foreground">Belum ada acara.</p> : <ExpensesTab eventId={effectiveEventId} readOnly={readOnly} onChanged={reloadAll} />)}
         {tab === "menu" && <MenuTab />}
+        {tab === "voucher" && <VouchersTab />}
         {tab === "acara" && (
           <EventsTab activeEvent={activeEvent} events={events} reload={reloadAll} viewReport={(id) => { setSelectedId(id); setTab("laporan"); }} />
         )}

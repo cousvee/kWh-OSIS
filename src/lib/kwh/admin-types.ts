@@ -13,7 +13,12 @@ export interface FullReport {
   event: EventInfo;
   totals: {
     active_orders: number;
+    /** NET of vouchers (what customers actually owe/pay). */
     active_revenue: number;
+    /** Before vouchers (= sum of item subtotals). */
+    gross_revenue: number;
+    discount_total: number;
+    voucher_orders: number;
     paid_total: number;
     debt_total: number;
     orders_paid: number;
@@ -35,6 +40,7 @@ export interface FullReport {
   reconciliation: {
     reconciled: boolean;
     active_revenue: number;
+    gross_revenue: number;
     paid_plus_debt: number;
     difference: number;
     items_total: number;
@@ -51,6 +57,7 @@ export interface FullReport {
   by_category: { category: Category; items: number; revenue: number }[];
   by_hour: { hour: string; orders: number; revenue: number }[];
   cancel_reasons: { reason: string; count: number }[];
+  vouchers: { discount_total: number; orders: number; by_batch: { label: string; orders: number; discount: number }[] };
   reversals: { queue_number: string; amount: number; note: string; recorded_by_role: string; created_at: string }[];
   expenses: {
     total_modal: number;
@@ -96,6 +103,9 @@ export interface AdminOrder {
   customer_name: string;
   customer_class: string;
   total_amount: number;
+  discount_amount: number;
+  amount_due: number;
+  voucher_code: string | null;
   payment_status: PaymentStatus;
   production_status: ProductionStatus;
   created_at: string;

@@ -2,6 +2,7 @@ import { CATEGORY_LABELS, PAYMENT_LABELS, PRODUCTION_LABELS } from "./types";
 import type { AdminOrder, Expense, FullReport } from "./admin-types";
 import { EXPENSE_CATEGORIES } from "./admin-types";
 import { wibDateTime } from "./time";
+import { VOUCHER_STATUS_LABELS, serialLabel, type VoucherBatch, type VoucherRow, type VoucherUsage } from "./voucher-types";
 
 export type Cell = string | number | null | undefined;
 
@@ -64,7 +65,10 @@ export function buildReportRows(r: FullReport, printedAt: string): Cell[][] {
   rows.push(["Jumlah pesanan", t.active_orders]);
   rows.push(["Pesanan dibatalkan", t.cancelled_orders]);
   rows.push(["Item terjual", t.items_sold]);
-  rows.push(["Penjualan kotor (Rp)", t.active_revenue]);
+  rows.push(["Penjualan kotor (Rp)", t.gross_revenue]);
+  rows.push(["Diskon voucher (Rp)", t.discount_total]);
+  rows.push(["Pesanan memakai voucher", t.voucher_orders]);
+  rows.push(["Penjualan bersih (Rp)", t.active_revenue]);
   rows.push(["Rata-rata nilai pesanan (Rp)", r.profit.avg_order]);
   blank();
 
@@ -85,7 +89,7 @@ export function buildReportRows(r: FullReport, printedAt: string): Cell[][] {
   rows.push(["D. PENJUALAN PER KATEGORI"]);
   rows.push(["Kategori", "Item", "Pendapatan (Rp)", "Kontribusi (%)"]);
   for (const c of r.by_category) {
-    rows.push([CATEGORY_LABELS[c.category] ?? c.category, c.items, c.revenue, pct(c.revenue, t.active_revenue)]);
+    rows.push([CATEGORY_LABELS[c.category] ?? c.category, c.items, c.revenue, pct(c.revenue, t.gross_revenue)]);
   }
   blank();
 
@@ -93,7 +97,7 @@ export function buildReportRows(r: FullReport, printedAt: string): Cell[][] {
   rows.push(["Peringkat", "Produk", "Item", "Pendapatan (Rp)", "Kontribusi (%)"]);
   [...r.products]
     .sort((a, b) => b.revenue - a.revenue || a.product_name.localeCompare(b.product_name))
-    .forEach((p, i) => rows.push([i + 1, p.product_name, p.quantity, p.revenue, pct(p.revenue, t.active_revenue)]));
+    .forEach((p, i) => rows.push([i + 1, p.product_name, p.quantity, p.revenue, pct(p.revenue, t.gross_revenue)]));
   blank();
 
   rows.push(["F. PENJUALAN PER JAM (WIB)"]);
@@ -122,6 +126,14 @@ export function buildReportRows(r: FullReport, printedAt: string): Cell[][] {
     blank();
   }
 
+  if (r.vouchers.by_batch.length > 0) {
+    rows.push(["K. VOUCHER"]);
+    rows.push(["Batch", "Pesanan", "Diskon (Rp)"]);
+    for (const b of r.vouchers.by_batch) rows.push([b.label, b.orders, b.discount]);
+    rows.push(["TOTAL", r.vouchers.orders, r.vouchers.discount_total]);
+    blank();
+  }
+
   if (r.reversals.length > 0) {
     rows.push(["J. PEMBATALAN PEMBAYARAN"]);
     rows.push(["No. Antrian", "Jumlah (Rp)", "Catatan", "Waktu (WIB)"]);
@@ -133,7 +145,7 @@ export function buildReportRows(r: FullReport, printedAt: string): Cell[][] {
 
 export function buildOrdersRows(orders: AdminOrder[]): Cell[][] {
   const rows: Cell[][] = [
-    ["No. Antrian", "Nama", "Kelas", "Pesanan", "Total (Rp)", "Pembayaran", "Status", "Waktu pesan (WIB)", "Waktu bayar (WIB)", "Alasan batal"],
+    ["No. Antrian", "Nama", "Kelas", "Pesanan", "Subtotal (Rp)", "Diskon voucher (Rp)", "Total bayar (Rp)", "Kode voucher", "Pembayaran", "Status", "Waktu pesan (WIB)", "Waktu bayar (WIB)", "Alasan batal"],
   ];
   for (const o of [...orders].sort((a, b) => a.queue_number.localeCompare(b.queue_number))) {
     rows.push([
@@ -142,6 +154,9 @@ export function buildOrdersRows(orders: AdminOrder[]): Cell[][] {
       o.customer_class,
       o.items.map((i) => `${i.product_name} x${i.quantity}`).join(", "),
       o.total_amount,
+      o.discount_amount ?? 0,
+      o.amount_due ?? o.total_amount,
+      o.voucher_code ?? "",
       PAYMENT_LABELS[o.payment_status],
       PRODUCTION_LABELS[o.production_status],
       wibDateTime(o.created_at),
@@ -178,6 +193,35 @@ export function buildProductsRows(r: FullReport): Cell[][] {
   const rows: Cell[][] = [["Peringkat", "Produk", "Terjual", "Pendapatan (Rp)", "Kontribusi (%)"]];
   [...r.products]
     .sort((a, b) => b.revenue - a.revenue || a.product_name.localeCompare(b.product_name))
-    .forEach((p, i) => rows.push([i + 1, p.product_name, p.quantity, p.revenue, pct(p.revenue, r.totals.active_revenue)]));
+    .forEach((p, i) => rows.push([i + 1, p.product_name, p.quantity, p.revenue, pct(p.revenue, r.totals.gross_revenue)]));
+  return rows;
+}
+
+export function buildVoucherRows(list: VoucherRow[], batch: VoucherBatch | null): Cell[][] {
+  const rows: Cell[][] = [["Serial", "Kode", "Batch", "Jenis", "Nilai", "Maks. potongan (Rp)", "Min. belanja (Rp)", "Maks. pakai", "Kedaluwarsa", "Status", "Terpakai"]];
+  for (const v of list) {
+    const b = batch;
+    rows.push([
+      serialLabel(v.serial),
+      v.code,
+      v.batch_label,
+      b ? (b.discount_type === "percent" ? "Persen" : "Rupiah") : "",
+      b ? b.discount_value : "",
+      b ? (b.max_discount ?? "") : "",
+      b ? b.min_spend : "",
+      v.max_uses,
+      b ? (b.expires_on ?? "") : "",
+      VOUCHER_STATUS_LABELS[v.status],
+      v.uses_count,
+    ]);
+  }
+  return rows;
+}
+
+export function buildVoucherUsageRows(list: VoucherUsage[]): Cell[][] {
+  const rows: Cell[][] = [["Serial", "Kode", "Batch", "Nama", "Kelas", "No. Antrian", "Acara", "Diskon (Rp)", "Pembayaran", "Waktu pakai (WIB)"]];
+  for (const u of list) {
+    rows.push([serialLabel(u.serial), u.code, u.batch_label, u.customer_name, u.customer_class, u.queue_number, u.event_name, u.discount_amount, PAYMENT_LABELS[u.payment_status], wibDateTime(u.applied_at)]);
+  }
   return rows;
 }

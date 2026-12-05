@@ -56,6 +56,16 @@ const MESSAGES: Record<string, string> = {
   NOTE_REQUIRED: "Catatan wajib diisi (minimal 3 karakter).",
   ORDER_NOT_PAID: "Pesanan ini belum dibayar.",
   IMMUTABLE_RECORD: "Data ini tidak boleh diubah.",
+  VOUCHER_INVALID: "Kode voucher tidak valid atau sudah dipakai.",
+  VOUCHER_EXPIRED: "Voucher sudah kedaluwarsa.",
+  VOUCHER_INACTIVE: "Voucher nonaktif.",
+  VOUCHER_NO_DISCOUNT: "Voucher ini tidak memberi potongan untuk pesanan ini.",
+  VOUCHER_TOO_MANY_ATTEMPTS: "Terlalu banyak kode salah. Tunggu beberapa menit lalu coba lagi.",
+  VOUCHER_ORDER_PAID: "Pesanan sudah dibayar. Voucher tidak bisa dipasang atau dilepas.",
+  ORDER_HAS_VOUCHER: "Pesanan ini sudah memakai voucher. Lepas dulu jika ingin mengganti.",
+  VOUCHER_NOT_FOUND: "Voucher tidak ditemukan.",
+  INVALID_VOUCHER_PARAMS: "Data voucher tidak valid. Periksa jumlah (1-1000), nilai, batas maksimal, minimal belanja, maksimal pemakaian dan tanggal.",
+  VOUCHER_GENERATION_FAILED: "Gagal membuat kode unik. Coba lagi.",
   NETWORK:
     "Koneksi bermasalah. Periksa internet Anda lalu tekan BUAT PESANAN lagi. Pesanan tidak akan terkirim dua kali.",
   CONFIG: "Aplikasi belum dikonfigurasi dengan benar. Silakan hubungi panitia.",
@@ -68,6 +78,10 @@ export function messageFor(err: unknown): string {
     return e.detail
       ? `Maaf, ${e.detail} baru saja habis. Menu sudah diperbarui.`
       : "Maaf, ada menu yang baru saja habis. Menu sudah diperbarui.";
+  }
+  if (e.code === "VOUCHER_MIN_SPEND") {
+    const n = Number(e.detail);
+    return Number.isFinite(n) ? `Minimal belanja Rp${n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} untuk voucher ini.` : "Belanja belum mencapai minimal untuk voucher ini.";
   }
   return MESSAGES[e.code] ?? MESSAGES.UNKNOWN;
 }

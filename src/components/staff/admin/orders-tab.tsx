@@ -113,7 +113,12 @@ export function OrdersTab({ eventId, onChanged }: { eventId: string | null; onCh
                 </div>
                 <p className="mt-2 font-semibold">{o.customer_name} <span className="font-normal text-muted-foreground">· {o.customer_class} · {wibDateTime(o.created_at)}</span></p>
                 <p className="my-2 text-sm text-muted-foreground">{o.items.map((i) => `${i.product_name} × ${i.quantity}`).join(", ")}</p>
-                <p className="text-xl font-extrabold tabular-nums">{formatRupiah(o.total_amount)}</p>
+                {(o.discount_amount ?? 0) > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Subtotal {formatRupiah(o.total_amount)} · Voucher {o.voucher_code ?? ""} −{formatRupiah(o.discount_amount)}
+                  </p>
+                )}
+                <p className="text-xl font-extrabold tabular-nums">{formatRupiah(o.amount_due ?? o.total_amount)}</p>
                 {cancelled && <p className="mt-1 text-sm text-destructive">Alasan: {o.cancel_reason} ({o.cancelled_by_role})</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {paid && !cancelled && (

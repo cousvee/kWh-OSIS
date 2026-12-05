@@ -19,6 +19,10 @@ export interface TicketStatus {
   queue_number: string;
   payment_status: PaymentStatus;
   production_status: ProductionStatus;
+  /** Present after migration 004: what the ticket holder pays after any voucher. */
+  total_amount?: number;
+  discount_amount?: number;
+  amount_due?: number;
 }
 
 /** Public pickup screen: queue numbers only. */
