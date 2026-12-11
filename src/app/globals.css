@@ -120,26 +120,27 @@
 
 /* Customer pages: indigo (nila) for actions, brown (soga) for prices. Plain hex, no oklch,
    so older phones render the same colours. Everything else keeps the default theme. */
-:root {
-  --kwh-soga: #8a5a2b;
+  :root {
+  --kwh-soga: #a3261b;
 }
+  
 .kwh-customer {
-  --background: #f4f6fb;
-  --foreground: #1c2147;
+  --background: #f8f9fa;
+  --foreground: #141518;
   --card: #ffffff;
-  --card-foreground: #1c2147;
-  --primary: #22358c;
+  --card-foreground: #141518;
+  --primary: #e10600;
   --primary-foreground: #ffffff;
-  --secondary: #e6eaf6;
-  --secondary-foreground: #1c2147;
-  --muted: #eceff8;
-  --muted-foreground: #59607f;
-  --accent: #e6eaf6;
-  --accent-foreground: #1c2147;
-  --border: #d5dae9;
-  --input: #c3c9de;
-  --ring: #22358c;
-  --destructive: #b3261e;
+  --secondary: #f1f2f5;
+  --secondary-foreground: #141518;
+  --muted: #eceef2;
+  --muted-foreground: #5e626e;
+  --accent: #fde8e7;
+  --accent-foreground: #b80500;
+  --border: #dcdfe6;
+  --input: #c8cdd6;
+  --ring: #e10600;
+  --destructive: #990000;
 }
 
 /* Thin batik-style band: two gradients, no image to download. */
