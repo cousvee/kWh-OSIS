@@ -71,7 +71,7 @@ export function QueueTicket({ ticket, eventName, onNewOrder }: QueueTicketProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-background"
+      className="kwh-customer fixed inset-0 z-50 overflow-y-auto bg-background text-foreground"
       role="dialog"
       aria-modal="true"
       aria-label="Tiket antrian"
@@ -123,6 +123,13 @@ export function QueueTicket({ ticket, eventName, onNewOrder }: QueueTicketProps)
             <dd className="wrap-break-words text-lg font-semibold">{ticket.customer_class}</dd>
           </div>
         </dl>
+
+        {ticket.customer_note ? (
+          <div className="w-full rounded-2xl bg-muted px-4 py-3 text-left" data-testid="ticket-note">
+            <p className="text-xs text-muted-foreground">Catatan</p>
+            <p className="wrap-break-words text-lg">{ticket.customer_note}</p>
+          </div>
+        ) : null}
 
         <div className="w-full rounded-2xl border bg-card px-5 py-4 text-left">
           <p className="mb-2 text-sm font-medium text-muted-foreground">Pesanan</p>

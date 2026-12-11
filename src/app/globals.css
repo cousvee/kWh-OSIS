@@ -39,6 +39,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-soga: var(--kwh-soga);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -115,6 +116,54 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+/* Customer pages: indigo (nila) for actions, brown (soga) for prices. Plain hex, no oklch,
+   so older phones render the same colours. Everything else keeps the default theme. */
+:root {
+  --kwh-soga: #8a5a2b;
+}
+.kwh-customer {
+  --background: #f4f6fb;
+  --foreground: #1c2147;
+  --card: #ffffff;
+  --card-foreground: #1c2147;
+  --primary: #22358c;
+  --primary-foreground: #ffffff;
+  --secondary: #e6eaf6;
+  --secondary-foreground: #1c2147;
+  --muted: #eceff8;
+  --muted-foreground: #59607f;
+  --accent: #e6eaf6;
+  --accent-foreground: #1c2147;
+  --border: #d5dae9;
+  --input: #c3c9de;
+  --ring: #22358c;
+  --destructive: #b3261e;
+}
+
+/* Thin batik-style band: two gradients, no image to download. */
+.kwh-batik {
+  height: 12px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.3) 25%, transparent 25%) -6px 0 / 12px 12px,
+    linear-gradient(225deg, rgba(255, 255, 255, 0.3) 25%, transparent 25%) -6px 0 / 12px 12px,
+    var(--primary);
+}
+
+/* Draws the eye to a number that just jumped (for example "−" at 0 jumping to 50). */
+@keyframes kwh-flash {
+  from {
+    box-shadow: 0 0 0 5px var(--primary);
+  }
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kwh-flash {
+    animation: kwh-flash 0.8s ease-out;
+  }
 }
 
 @layer base {

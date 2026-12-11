@@ -16,6 +16,12 @@ export interface ActiveEvent {
   active_categories?: Category[];
 }
 
+/** get_storefront (migration 005): the event and its menu in ONE request. */
+export interface Storefront {
+  event: ActiveEvent | null;
+  menu: Product[];
+}
+
 /** Only statuses: what the live ticket polls (needs the order's secret id). */
 export interface TicketStatus {
   queue_number: string;
