@@ -12,6 +12,8 @@ export interface ActiveEvent {
   name: string;
   status: string;
   accepting_orders: boolean;
+  /** Present after migration 005: categories the customer sees for this event. */
+  active_categories?: Category[];
 }
 
 /** Only statuses: what the live ticket polls (needs the order's secret id). */
@@ -32,16 +34,42 @@ export interface PickupBoardData {
   ready: string[];
 }
 
+/** Present after migration 005. The price never depends on the variant. */
+export interface ProductVariant {
+  id: string;
+  name: string;
+  available: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
   category: Category;
   price: number;
   available: boolean;
+  /** Present after migration 005 (empty array = product has no variants). */
+  variants?: ProductVariant[];
+}
+
+/** admin_list_menu: includes archived products and archived variants. */
+export interface AdminVariant extends ProductVariant {
+  archived: boolean;
+}
+
+export interface AdminProduct {
+  id: string;
+  name: string;
+  category: Category;
+  price: number;
+  available: boolean;
+  archived: boolean;
+  variants: AdminVariant[];
 }
 
 export interface TicketItem {
   product_name: string;
+  /** Present after migration 005 for lines that have a variant. */
+  variant_name?: string | null;
   unit_price: number;
   quantity: number;
   subtotal: number;
@@ -54,6 +82,8 @@ export interface Ticket {
   queue_seq: number;
   customer_name: string;
   customer_class: string;
+  /** Present after migration 005. */
+  customer_note?: string | null;
   order_type: string;
   total_amount: number;
   payment_status: PaymentStatus;
